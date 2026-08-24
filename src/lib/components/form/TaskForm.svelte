@@ -1,15 +1,19 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { applyAction, enhance } from '$app/forms';
   import { goto } from '$app/navigation';
   import { showToast } from '$lib/components/toast/toastStore';
   import { TASK_COLORS, TASK_COLOR_LABELS } from '$lib/task-colors';
-  import type { Task } from '$lib/server/schema';
+  import type { Category, Task } from '$lib/server/schema';
 
-  type FormErrors = Partial<Record<'name' | 'color' | 'active' | 'dueAt', string>>;
+  type FormErrors = Partial<Record<'name' | 'color' | 'active' | 'dueAt' | 'categoryId', string>>;
 
-  let { task = null, errors = $bindable({}) }: { task?: Task | null; errors?: FormErrors } = $props();
+  let { task = null, categories = [], errors = $bindable({}) }: { task?: Task | null; categories?: Category[]; errors?: FormErrors } = $props();
   let isSaving = $state(false);
+  let nameInput: HTMLInputElement;
   const isNew = $derived(task === null);
+
+  onMount(() => nameInput.focus());
 </script>
 
 <form
@@ -49,6 +53,7 @@
         class="input input-bordered w-full"
         id="name"
         name="name"
+        bind:this={nameInput}
         maxlength="120"
         placeholder="Ex.: Enviar relatório"
         required
@@ -79,15 +84,27 @@
         </select>
         {#if errors.active}<span class="label text-error">{errors.active}</span>{/if}
       </label>
+
+      <label class="form-control w-full">
+        <span class="label-text label">Categoria</span>
+        <select class:select-error={Boolean(errors.categoryId)} class="select select-bordered w-full" id="categoryId" name="categoryId" value={task?.categoryId ?? ''}>
+          <option value="">Sem categoria</option>
+          {#each categories as category}
+            <option value={category.id}>{category.name}</option>
+          {/each}
+        </select>
+        {#if errors.categoryId}<span class="label text-error">{errors.categoryId}</span>{/if}
+      </label>
     </div>
 
     <label class="form-control w-full">
-      <span class="label-text label">Cor</span>
+      <span class="label-text label">Estilo de cor</span>
       <select class:select-error={Boolean(errors.color)} class="select select-bordered w-full" id="color" name="color" value={task?.color ?? 'primary'}>
         {#each TASK_COLORS as color}
           <option value={color}>{TASK_COLOR_LABELS[color]}</option>
         {/each}
       </select>
+      <span class="label-text-alt text-base-content/70 mt-1">A aparência acompanha o tema selecionado.</span>
       {#if errors.color}<span class="label text-error">{errors.color}</span>{/if}
     </label>
 
